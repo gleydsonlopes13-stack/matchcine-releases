@@ -1,6 +1,6 @@
 {
-  "version": "0.1.8",
+  "version": "0.2.1",
   "apkUrl": "https://github.com/gleydsonlopes13-stack/matchcine-releases/releases/latest/download/MatchCine.apk",
   "downloaderCode": "",
-  "notes": "Logo nova e tema azul, destaque nas abas, editar grupos, mais campeonatos em Jogos de Hoje"
+  "notes": "Tabelas dos campeonatos, 1 toque = prévia e 2 = tela cheia, volta no mesmo lugar da lista, lista em tela cheia ao descer, correção dos canais ao vivo e Diagnóstico"
 }

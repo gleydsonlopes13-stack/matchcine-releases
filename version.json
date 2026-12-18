@@ -1,6 +1,6 @@
 {
-  "version": "0.2.2",
+  "version": "0.2.9",
   "apkUrl": "https://github.com/gleydsonlopes13-stack/matchcine-releases/releases/latest/download/MatchCine.apk",
-  "downloaderCode": "",
-  "notes": "Nova tela Futebol: jogos de hoje, amanhã e depois em grade, e tabelas dos campeonatos (dados da ESPN, sem chave)"
+  "downloaderCode": "4859751",
+  "notes": "Detalhes libera os botões embaixo nos canais, filmes e séries como antes, categoria muda só de passar"
 }

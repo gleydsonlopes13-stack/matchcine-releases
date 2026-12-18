@@ -1,6 +1,6 @@
 {
-  "version": "0.2.1",
+  "version": "0.2.2",
   "apkUrl": "https://github.com/gleydsonlopes13-stack/matchcine-releases/releases/latest/download/MatchCine.apk",
   "downloaderCode": "",
-  "notes": "Tabelas dos campeonatos, 1 toque = prévia e 2 = tela cheia, volta no mesmo lugar da lista, lista em tela cheia ao descer, correção dos canais ao vivo e Diagnóstico"
+  "notes": "Nova tela Futebol: jogos de hoje, amanhã e depois em grade, e tabelas dos campeonatos (dados da ESPN, sem chave)"
 }

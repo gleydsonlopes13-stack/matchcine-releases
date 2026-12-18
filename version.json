@@ -1,6 +1,6 @@
 {
-  "version": "0.1.6",
+  "version": "0.1.7",
   "apkUrl": "https://github.com/gleydsonlopes13-stack/matchcine-releases/releases/latest/download/MatchCine.apk",
   "downloaderCode": "",
-  "notes": "Tela inicial com canais, filmes e séries; grupos na lateral; filmes em grade de pôsteres"
+  "notes": "Jogos de Hoje e menu com ícones"
 }

@@ -1,6 +1,6 @@
 {
-  "version": "0.1.3",
+  "version": "0.1.4",
   "apkUrl": "https://github.com/gleydsonlopes13-stack/matchcine-releases/releases/latest/download/MatchCine.apk",
   "downloaderCode": "",
-  "notes": "Botão Atualizar agora: as próximas versões instalam direto pelo app"
+  "notes": "Logo do MatchCine na abertura e opção de interface de TV no celular"
 }

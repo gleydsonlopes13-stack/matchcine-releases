@@ -1,6 +1,6 @@
 {
-  "version": "0.1.7",
+  "version": "0.1.8",
   "apkUrl": "https://github.com/gleydsonlopes13-stack/matchcine-releases/releases/latest/download/MatchCine.apk",
   "downloaderCode": "",
-  "notes": "Jogos de Hoje e menu com ícones"
+  "notes": "Logo nova e tema azul, destaque nas abas, editar grupos, mais campeonatos em Jogos de Hoje"
 }

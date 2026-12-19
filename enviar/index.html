@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MatchCine · Enviar para a TV</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070B16">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#070B16;color:#EEF2FA;font:16px/1.5 Figtree,system-ui,-apple-system,Roboto,sans-serif;padding:20px}
+main{max-width:520px;margin:0 auto}
+h1{font-size:24px;margin:8px 0 2px;font-weight:800}h1 b{color:#3B9BFF}
+p{color:#9AA6BF;font-size:15px;margin:0 0 16px}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button{flex:1;padding:12px;border-radius:12px;border:0;background:#141C2E;color:#EEF2FA;font-weight:700;font-size:15px;min-height:44px}
+.tabs button.on{background:#3B9BFF;color:#fff}
+label{display:block;font-size:14px;color:#9AA6BF;margin:12px 0 6px}
+input,textarea{width:100%;padding:14px;border-radius:12px;border:1px solid #26314A;background:#0E1524;color:#fff;font:inherit;font-size:16px}
+textarea{min-height:110px}
+.send{margin-top:20px;width:100%;padding:16px;border:0;border-radius:14px;background:#3B9BFF;color:#fff;font:inherit;font-size:17px;font-weight:800;min-height:52px}
+.msg{margin-top:16px;padding:14px;border-radius:12px;display:none;font-weight:700}
+.ok{background:#0F3D25;color:#7CF0A9;display:block}.err{background:#4A1418;color:#FFB4B4;display:block}
+.hide{display:none}
+img{width:56px}
+</style>
+</head>
+<body>
+<main>
+  <img src="logo.png" alt="">
+  <h1>Match<b>Cine</b> · Enviar para a TV</h1>
+  <p id="intro">Cole os dados e toque em Enviar. Eles aparecem na TV em poucos segundos. Funciona em qualquer internet, até nos dados móveis.</p>
+  <div class="tabs">
+    <button id="t-xtream" class="on" data-k="xtream">Xtream</button>
+    <button id="t-m3u" data-k="m3u">Link M3U</button>
+    <button id="t-code" data-k="code">Código</button>
+  </div>
+  <form id="f">
+    <div id="f-name"><label for="name">Nome da lista</label><input id="name" value="Lista principal"></div>
+    <div id="f-xtream">
+      <label for="server">Servidor (ex.: http://servidor:8080)</label><input id="server" autocapitalize="none" autocorrect="off" inputmode="url">
+      <label for="user">Usuário</label><input id="user" autocapitalize="none" autocorrect="off">
+      <label for="pass">Senha</label><input id="pass" type="password" autocapitalize="none">
+    </div>
+    <div id="f-m3u" class="hide"><label for="url">Link da lista M3U</label><textarea id="url" autocapitalize="none" autocorrect="off"></textarea></div>
+    <div id="f-code" class="hide"><label for="code">Código (de liberação ou de compartilhamento)</label><textarea id="code" autocapitalize="none" autocorrect="off" inputmode="text"></textarea></div>
+    <button class="send" type="submit">Enviar para a TV</button>
+  </form>
+  <div id="msg" class="msg"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const sb = supabase.createClient('https://xzqqhrhpdeaelzwltqwl.supabase.co', 'sb_publishable_MEU2_eqpqsizXMdsG5Y63Q_xZWtIvsg');
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const token = params.get('t') || '';
+const title = params.get('o') || '';
+let kind = params.get('k') || 'xtream';
+const show = (t, ok) => { const m = $('msg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
+
+function tab(k) {
+  kind = k;
+  ['xtream', 'm3u', 'code'].forEach((x) => { $('t-' + x).className = x === k ? 'on' : ''; $('f-' + x).className = x === k ? '' : 'hide'; });
+  $('f-name').className = k === 'code' ? 'hide' : '';
+}
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => tab(b.dataset.k)));
+tab(kind);
+if (title) $('intro').textContent = title + ': cole os dados e toque em Enviar. Funciona em qualquer internet, até nos dados móveis.';
+if (token.length < 20) { show('Leia o QR Code de novo na TV (o link está incompleto).', false); }
+
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = (id) => $(id).value.trim();
+  let d;
+  if (kind === 'xtream') { d = { kind, name: v('name'), server: v('server'), user: v('user'), pass: $('pass').value }; if (!d.server || !d.user) return show('Preencha servidor e usuário.', false); }
+  else if (kind === 'm3u') { d = { kind, name: v('name'), url: v('url') }; if (!d.url) return show('Cole o link da lista.', false); }
+  else { d = { kind, code: v('code') }; if (!d.code) return show('Cole ou digite o código.', false); }
+  const { data, error } = await sb.rpc('mc_inbox_put', { p_token: token, p_payload: d });
+  if (error) return show('Sem conexão. Confira a internet e tente de novo.', false);
+  if (data !== true) return show('Este QR Code expirou ou já foi usado. Abra de novo na TV.', false);
+  show('Enviado! Olhe a TV ✓', true);
+  $('pass').value = '';
+});
+}
+</script>
+</body>
+</html>

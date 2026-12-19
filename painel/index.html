@@ -45,6 +45,8 @@ input,select{background:var(--card2);color:var(--ink);border:1px solid var(--lin
     <input id="luser" placeholder="Usuário" autocapitalize="none" autocomplete="username" value="gleydson">
     <input id="lpin" placeholder="PIN" type="password" inputmode="numeric" autocomplete="current-password">
     <button class="pri" type="submit">Entrar</button>
+    <button type="button" id="lnew">Primeira vez? Criar conta</button>
+    <p class="mut small" style="margin:0">É a mesma conta do app: depois você entra no MatchCine com o mesmo usuário e PIN.</p>
     <div id="lmsg"></div>
   </form>
 </section>
@@ -166,6 +168,18 @@ $('lform').addEventListener('submit', async (e) => {
   $('lmsg').textContent = '';
   const { error } = await sb.auth.signInWithPassword({ email: toEmail($('luser').value), password: `mc-${$('lpin').value}-matchcine` });
   if (error) { $('lmsg').textContent = 'Usuário ou PIN incorretos.'; return; }
+  $('lpin').value = '';
+  start();
+});
+$('lnew').addEventListener('click', async () => {
+  const user = $('luser').value.trim(), pin = $('lpin').value;
+  $('lmsg').textContent = '';
+  if (!/^[a-zA-Z0-9._-]{3,}$/.test(user)) { $('lmsg').textContent = 'Use pelo menos 3 letras ou números no usuário.'; return; }
+  if (!/^\d{4,8}$/.test(pin)) { $('lmsg').textContent = 'O PIN precisa ter de 4 a 8 números.'; return; }
+  const { error } = await sb.auth.signUp({ email: toEmail(user), password: `mc-${pin}-matchcine` });
+  if (error) { $('lmsg').textContent = /registered|exists/i.test(error.message) ? 'Essa conta já existe. Toque em Entrar.' : error.message; return; }
+  const r = await sb.auth.signInWithPassword({ email: toEmail(user), password: `mc-${pin}-matchcine` });
+  if (r.error) { $('lmsg').textContent = 'Conta criada. Toque em Entrar.'; return; }
   $('lpin').value = '';
   start();
 });

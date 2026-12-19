@@ -85,6 +85,19 @@ header img{width:40px}header h1{margin:0;font-size:22px;font-weight:800;flex:1;l
 #fresh b{display:block;font-size:44px;letter-spacing:8px;color:var(--pri)}
 .info{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:6px}
 .info b{color:var(--pri)}
+/* ficha do aparelho */
+.dev{cursor:pointer}.dev:hover{background:var(--card2)}
+.diag{font-weight:700}.diag.ok{color:var(--ok)}.diag.bad{color:var(--bad)}.diag.warn{color:var(--warn)}.diag.off{color:var(--mut)}
+#sheet{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;overflow:auto;padding:16px}
+#sheet .box{max-width:640px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:14px}
+#sheet h2{margin:0;font-size:22px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.mini{background:var(--card);border-radius:12px;padding:10px}.mini b{display:block;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+details{background:var(--card);border-radius:14px;padding:12px}summary{font-weight:700;cursor:pointer;min-height:28px}
+details .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}details input,details select{flex:1;min-width:160px}
+.hist{display:grid;gap:8px}.hist div{background:var(--card);border-radius:12px;padding:10px;font-size:14px}
+.fav{display:flex;gap:8px;font-size:14px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card2);padding:10px 18px;border-radius:999px;font-weight:700;display:none}
 </style>
 <section id="app" class="wrap">
@@ -137,6 +150,34 @@ header img{width:40px}header h1{margin:0;font-size:22px;font-weight:800;flex:1;l
   </div>
 </section>
 <div id="toast"></div>
+<div id="sheet" role="dialog" aria-modal="true">
+  <div class="box">
+    <div style="display:flex;gap:10px;align-items:center"><h2 id="sTitle" style="flex:1"></h2><button id="sClose">Fechar</button></div>
+    <div id="sDiag"></div>
+    <div class="acts">
+      <button class="pri" data-cmd="test_list">🧪 Testar lista</button>
+      <button data-cmd="refresh_list">🔄 Atualizar lista</button>
+      <button data-cmd="restart_channel">⟲ Reiniciar canal</button>
+      <button data-cmd="mode_simple">Modo Simples</button>
+      <button data-cmd="mode_full">Modo Completo</button>
+    </div>
+    <details>
+      <summary>Trocar servidor (domínio novo)</summary>
+      <p class="mut small">Usuário, senha, grupos e favoritos continuam iguais.</p>
+      <div class="row"><input id="cServer" placeholder="http://novo-servidor:8080" autocapitalize="none" autocorrect="off"><button class="pri" id="bServer">Trocar</button></div>
+    </details>
+    <details>
+      <summary>Trocar a lista inteira</summary>
+      <p class="mut small">A TV testa a lista nova antes; se não funcionar, mantém a antiga.</p>
+      <div class="row"><select id="cKind" aria-label="Tipo"><option value="xtream">Xtream</option><option value="m3u">Link M3U</option></select><input id="cName" placeholder="Nome da lista" value="Lista principal"></div>
+      <div class="row" id="rowX"><input id="cXs" placeholder="Servidor (http://...:8080)" autocapitalize="none" autocorrect="off"><input id="cXu" placeholder="Usuário" autocapitalize="none" autocorrect="off"><input id="cXp" placeholder="Senha" type="password" autocapitalize="none"></div>
+      <div class="row" id="rowM" style="display:none"><input id="cM" placeholder="Link M3U" autocapitalize="none" autocorrect="off"></div>
+      <div class="row"><button class="pri" id="bList">Enviar lista para esta TV</button></div>
+    </details>
+    <div><b>Últimos comandos</b><div class="hist" id="sHist"></div></div>
+    <p class="mut small">A TV confere o painel a cada minuto: os comandos chegam em até 1 minuto (se ela estiver ligada).</p>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -149,7 +190,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const toast = (t) => { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => (e.style.display = 'none'), 2200); };
 const ONLINE_MS = 150000;
 let latest = null; // versão publicada
-let data = { codes: [], acts: [] };
+let data = { codes: [], acts: [], cmds: [] };
+let openDev = null; // [code, device_id] da ficha aberta
 
 function ago(iso) {
   if (!iso) return 'nunca';
@@ -220,9 +262,30 @@ async function load() {
     sb.from('mc_activations').select('*'),
   ]);
   if (c.error || a.error) { toast('Não consegui carregar. Confira a internet.'); return; }
-  data = { codes: c.data || [], acts: a.data || [] };
+  const m = await sb.from('mc_commands').select('*').order('id', { ascending: false }).limit(200);
+  data = { codes: c.data || [], acts: a.data || [], cmds: m.error ? [] : (m.data || []) };
   $('upd').textContent = `atualizado ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
   render();
+}
+
+function diagnose(a, k) {
+  const st = a.status || {};
+  const on = a.last_seen && Date.now() - new Date(a.last_seen).getTime() < ONLINE_MS;
+  if (!k || !k.active) return ['off', '🔒 Código bloqueado'];
+  if (!on) {
+    if (!a.last_seen) return ['off', '⚪ Ainda não abriu nesta versão'];
+    if (st.player === 'offline') return ['bad', `📶 Sumiu sem internet (visto ${ago(a.last_seen)})`];
+    return ['off', `⚪ TV desligada ou app fechado (visto ${ago(a.last_seen)})`];
+  }
+  if (st.player === 'offline') return ['bad', '📶 Sem internet na casa'];
+  if ((st.player === 'server' || st.player === 'reconnecting') && (st.player_for || 0) > 20) {
+    const netOk = st.net && st.net.mbps && st.net.mbps >= 3;
+    return ['bad', netOk ? '📺 Canal travando: problema na lista/servidor (a internet está boa)' : '📺 Canal travando (internet fraca ou servidor)'];
+  }
+  if (st.list && st.list.ok === false) return ['warn', `⚠️ A lista não atualiza: ${st.list.error || 'erro'}`];
+  if (st.player === 'playing') return ['ok', `✅ Assistindo ${a.playing || 'canal'}: tudo certo`];
+  if (st.player === 'reconnecting' || st.player === 'server') return ['warn', '⏳ Reconectando o canal…'];
+  return ['ok', '✅ Aberto, no menu'];
 }
 
 function render() {
@@ -237,16 +300,16 @@ function render() {
     const k = byCode.get(a.code) || {};
     const on = isOn(a) && k.active;
     const old = latest && a.app_version && newer(latest, a.app_version);
-    const status = !k.active ? '<span class="tag blk">código bloqueado</span>'
-      : on ? (a.playing ? `<span class="now">▶ Assistindo ${esc(a.playing)}</span>` : '<span class="now">Aberto, no menu</span>')
-      : `<span class="mut">Visto por último ${ago(a.last_seen)}</span>`;
-    return `<div class="dev"><span class="dot ${on ? 'on' : ''}"></span><div style="flex:1">
+    const [cls, txt] = diagnose(a, k);
+    const status = `<span class="diag ${cls}">${esc(txt)}</span>`;
+    return `<div class="dev" data-open="${esc(a.code)}|${esc(a.device_id)}"><span class="dot ${on ? 'on' : ''}"></span><div style="flex:1">
       <h3>${esc(k.label || a.code)} · ${esc(a.device_name || 'Aparelho')}</h3>
       <p>${status}</p>
       <p class="small mut">Código ${esc(a.code)} · ${a.app_version ? `<span class="tag ${old ? 'old' : ''}">versão ${esc(a.app_version)}${old ? ' (antiga)' : ''}</span>` : 'versão ?'} · liberado ${new Date(a.activated_at).toLocaleDateString('pt-BR')}</p>
     </div></div>`;
-  }).join('') : '<p class="mut">Nenhum aparelho liberado ainda. Crie um código na aba Códigos e digite no app.</p>';
+  }).join('') + '<p class="mut small">Toque num aparelho para ver o diagnóstico e controlar à distância.</p>' : '<p class="mut">Nenhum aparelho liberado ainda. Crie um código na aba Códigos e digite no app.</p>';
 
+  if (openDev) renderSheet();
   $('codes').innerHTML = data.codes.length ? data.codes.map((k) => {
     const list = data.acts.filter((a) => a.code === k.code);
     return `<div class="code ${k.active ? '' : 'off'}">
@@ -261,6 +324,81 @@ function render() {
     </div>`;
   }).join('') : '<p class="mut">Nenhum código ainda.</p>';
 }
+
+/* ---------- ficha do aparelho ---------- */
+$('devs').addEventListener('click', (e) => {
+  const d = e.target.closest('[data-open]'); if (!d) return;
+  openDev = d.dataset.open.split('|');
+  $('sheet').style.display = 'block'; document.body.style.overflow = 'hidden';
+  renderSheet();
+});
+$('sClose').addEventListener('click', () => { openDev = null; $('sheet').style.display = 'none'; document.body.style.overflow = ''; });
+$('cKind').addEventListener('change', () => { const m = $('cKind').value === 'm3u'; $('rowX').style.display = m ? 'none' : 'flex'; $('rowM').style.display = m ? 'flex' : 'none'; });
+
+const CMD_NAME = { test_list: 'Testar lista', refresh_list: 'Atualizar lista', restart_channel: 'Reiniciar canal', set_mode: 'Trocar modo', change_server: 'Trocar servidor', set_list: 'Trocar lista' };
+function resultText(c) {
+  const r = c.result;
+  if (!c.done_at) return '<span class="mut">⏳ aguardando a TV…</span>';
+  if (!r) return '✔ feito';
+  if (c.command.type === 'test_list') {
+    let h = `<b>${r.ok ? '✅' : '❌'} ${esc(r.verdict || '')}</b>`;
+    const parts = [];
+    parts.push(`internet ${r.internet ? 'ok' : 'sem'}`);
+    if (r.login !== undefined) parts.push(`login da lista ${r.login ? 'ok' : 'recusado'}`);
+    if (r.account) parts.push(`assinatura ${esc(r.account.status || '?')}${r.account.expires ? ` até ${esc(r.account.expires)}` : ''}${r.account.screens ? ` · telas ${esc(r.account.in_use ?? '?')}/${esc(r.account.screens)}` : ''}`);
+    h += `<div class="mut small">${parts.join(' · ')}</div>`;
+    if (Array.isArray(r.favorites)) h += r.favorites.map((f) => `<div class="fav">${f.ok ? '✅' : '❌'} ${esc(f.name)}${f.why ? ` <span class="mut">(${esc(f.why)})</span>` : ''}</div>`).join('');
+    else if (r.favorites && r.favorites.skipped) h += `<div class="mut small">${esc(r.favorites.reason)}</div>`;
+    return h;
+  }
+  return r.ok ? `✔ feito${r.count ? ` (${r.count} itens)` : ''}` : `❌ ${esc(r.error || 'não deu certo')}`;
+}
+function renderSheet() {
+  const [code, dev] = openDev;
+  const a = data.acts.find((x) => x.code === code && x.device_id === dev); if (!a) return;
+  const k = data.codes.find((x) => x.code === code);
+  const st = a.status || {};
+  const [cls, txt] = diagnose(a, k);
+  $('sTitle').textContent = `${k ? k.label : code} · ${a.device_name || 'Aparelho'}`;
+  const net = st.net ? `${st.net.level === 'good' ? '🟢' : st.net.level === 'mid' ? '🟡' : '🔴'} ${st.net.mbps != null ? st.net.mbps + ' Mbps' : ''}` : '—';
+  const list = st.list ? `${st.list.ok ? '✅' : '❌'} ${st.list.ok ? `${st.list.count ?? ''} itens` : esc(st.list.error || '')} · ${ago(new Date(Date.now() - (st.list.ago || 0) * 1000).toISOString())}` : '—';
+  $('sDiag').innerHTML = `<div class="diag ${cls}" style="font-size:18px">${esc(txt)}</div>
+    <div class="grid2" style="margin-top:10px">
+      <div class="mini"><span class="mut small">Internet da casa</span><b>${net}</b></div>
+      <div class="mini"><span class="mut small">Lista</span><b>${list}</b></div>
+      <div class="mini"><span class="mut small">Modo</span><b>${st.mode === 'simple' ? 'Simples' : st.mode === 'full' ? 'Completo' : '—'}</b></div>
+      <div class="mini"><span class="mut small">Versão</span><b>${esc(a.app_version || '?')}</b></div>
+    </div>
+    ${st.last_error ? `<p class="mut small" style="margin:8px 0 0">Último erro do player (${st.last_error_ago != null ? ago(new Date(Date.now() - st.last_error_ago * 1000).toISOString()) : ''}): ${esc(st.last_error)}</p>` : ''}
+    ${a.app_version && newer('0.5.0', a.app_version) ? '<p class="diag warn small" style="margin:8px 0 0">Esta TV está numa versão antiga: o controle à distância só funciona a partir da 0.5.0.</p>' : ''}`;
+  const hist = data.cmds.filter((c) => c.code === code && c.device_id === dev).slice(0, 6);
+  $('sHist').innerHTML = hist.length ? hist.map((c) => `<div><b>${esc(CMD_NAME[c.command.type] || c.command.type)}</b> <span class="mut small">${new Date(c.created_at).toLocaleString('pt-BR')}</span><div>${resultText(c)}</div></div>`).join('') : '<p class="mut small">Nenhum comando ainda.</p>';
+}
+async function sendCmd(command) {
+  if (!openDev) return;
+  const [code, device_id] = openDev;
+  const { error } = await sb.from('mc_commands').insert({ code, device_id, command });
+  if (error) { toast(/mc_commands/.test(error.message) ? 'Falta colar o texto do controle no Supabase' : 'Não deu certo: ' + error.message); return; }
+  toast('Enviado. A TV faz em até 1 minuto.');
+  load();
+}
+document.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => {
+  const t = b.dataset.cmd;
+  if (t === 'mode_simple' || t === 'mode_full') return sendCmd({ type: 'set_mode', mode: t === 'mode_simple' ? 'simple' : 'full' });
+  sendCmd({ type: t });
+}));
+$('bServer').addEventListener('click', () => {
+  const v = $('cServer').value.trim(); if (!v) return toast('Digite o servidor novo');
+  sendCmd({ type: 'change_server', server: v }); $('cServer').value = '';
+});
+$('bList').addEventListener('click', () => {
+  const kind = $('cKind').value;
+  const cmd = kind === 'm3u'
+    ? { type: 'set_list', kind, name: $('cName').value.trim(), url: $('cM').value.trim() }
+    : { type: 'set_list', kind, name: $('cName').value.trim(), server: $('cXs').value.trim(), user: $('cXu').value.trim(), pass: $('cXp').value };
+  if (kind === 'm3u' ? !cmd.url : !cmd.server || !cmd.user) return toast('Preencha os dados da lista');
+  sendCmd(cmd); $('cXp').value = '';
+});
 
 /* ---------- ações ---------- */
 $('codes').addEventListener('click', async (e) => {

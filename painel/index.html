@@ -284,6 +284,7 @@ function diagnose(a, k) {
   }
   if (st.list && st.list.ok === false) return ['warn', `⚠️ A lista não atualiza: ${st.list.error || 'erro'}`];
   if (st.player === 'playing') return ['ok', `✅ Assistindo ${a.playing || 'canal'}: tudo certo`];
+  if (!a.status) return ['ok', a.playing ? `▶ Assistindo ${a.playing}` : '✅ Aberto, no menu']; // versão antiga: sem diagnóstico
   if (st.player === 'reconnecting' || st.player === 'server') return ['warn', '⏳ Reconectando o canal…'];
   return ['ok', '✅ Aberto, no menu'];
 }

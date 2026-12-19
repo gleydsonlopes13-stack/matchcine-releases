@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MatchCine Painel</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070B16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MC Painel">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070B16;--card:#0F1626;--card2:#141D31;--line:#1F2A42;--ink:#EEF2FA;--mut:#8C98B3;--pri:#3B9BFF;--ok:#22C55E;--bad:#EF4444;--warn:#FACC15}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:var(--card2);color:var(--ink);min-height:44px}
+button.pri{background:var(--pri);color:#fff}button.bad{background:var(--bad);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+input,select{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px;min-height:44px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.mut{color:var(--mut)}.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#login{min-height:100vh;display:grid;place-items:center;padding:24px}
+#login form{width:100%;max-width:360px;display:grid;gap:12px;text-align:center}
+#login img{width:72px;margin:0 auto}
+#login h1{margin:0;font-size:30px;font-weight:800}#login h1 b{color:var(--pri)}
+#lmsg{min-height:22px;color:var(--bad);font-weight:600}
+</style>
+<section id="login">
+  <form id="lform" autocomplete="on">
+    <img src="logo.png" alt="">
+    <h1>Match<b>Cine</b> Painel</h1>
+    <p class="mut" style="margin:0">Entre com a sua conta de administrador do app.</p>
+    <input id="luser" placeholder="Usuário" autocapitalize="none" autocomplete="username" value="gleydson">
+    <input id="lpin" placeholder="PIN" type="password" inputmode="numeric" autocomplete="current-password">
+    <button class="pri" type="submit">Entrar</button>
+    <div id="lmsg"></div>
+  </form>
+</section>
+
+<style>
+#app{display:none}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0 16px}
+header img{width:40px}header h1{margin:0;font-size:22px;font-weight:800;flex:1;line-height:1.15}header h1 b{color:var(--pri)}
+#upd{order:9;width:100%;margin-top:-4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border-radius:18px;padding:16px}
+.kpi b{display:block;font-size:38px;line-height:1.1;font-weight:800}
+.kpi.on b{color:var(--ok)}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button.on{background:var(--pri);color:#fff}
+.panel{display:none}.panel.on{display:block}
+.list{display:grid;gap:10px}
+.dev{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:16px;padding:14px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;background:var(--line)}
+.dot.on{background:var(--ok);box-shadow:0 0 0 5px rgba(34,197,94,.18)}
+.dev h3{margin:0;font-size:17px}.dev p{margin:2px 0 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--mut)}
+.tag.old{background:rgba(250,204,21,.15);color:var(--warn)}.tag.blk{background:rgba(239,68,68,.15);color:var(--bad)}
+.now{color:var(--ok);font-weight:700}
+.code{background:var(--card);border-radius:16px;padding:16px;display:grid;gap:10px}
+.code .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.code .num{font-size:28px;font-weight:800;letter-spacing:4px}
+.code .who{flex:1;font-weight:700;font-size:17px}
+.code.off{opacity:.6}
+.slots{display:flex;gap:6px}.slot{width:22px;height:8px;border-radius:4px;background:var(--line)}.slot.on{background:var(--pri)}
+.act{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mut)}
+.act span{flex:1}.act button{min-height:36px;padding:6px 12px;font-size:14px}
+.new{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:10px;margin-bottom:14px}
+.new .row{display:flex;gap:10px;flex-wrap:wrap}.new input{flex:1;min-width:180px}
+#fresh{display:none;text-align:center;background:rgba(59,155,255,.12);border-radius:14px;padding:14px}
+#fresh b{display:block;font-size:44px;letter-spacing:8px;color:var(--pri)}
+.info{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:6px}
+.info b{color:var(--pri)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card2);padding:10px 18px;border-radius:999px;font-weight:700;display:none}
+</style>
+<section id="app" class="wrap">
+  <header>
+    <img src="logo.png" alt="">
+    <h1>Match<b>Cine</b> Painel</h1>
+    <span class="mut small" id="upd"></span>
+    <button id="refresh">Atualizar</button>
+    <button id="logout">Sair</button>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi on"><b id="kOn">–</b><span class="mut">abertos agora</span></div>
+    <div class="kpi"><b id="kDev">–</b><span class="mut">aparelhos liberados</span></div>
+    <div class="kpi"><b id="kCodes">–</b><span class="mut">códigos ativos</span></div>
+    <div class="kpi"><b id="kVer">–</b><span class="mut">versão publicada</span></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="on" data-t="aparelhos">📺 Aparelhos</button>
+    <button data-t="codigos">🔑 Códigos</button>
+    <button data-t="app">ℹ️ App</button>
+  </div>
+
+  <div class="panel on" id="aparelhos"><div class="list" id="devs"><p class="mut">Carregando…</p></div></div>
+
+  <div class="panel" id="codigos">
+    <form class="new" id="nform">
+      <b>Criar código</b>
+      <div class="row">
+        <input id="nlabel" placeholder="Para quem? (ex.: Vó)">
+        <select id="nmax" aria-label="Quantos aparelhos">
+          <option value="1">1 aparelho</option><option value="2">2 aparelhos</option><option value="3" selected>3 aparelhos</option>
+          <option value="4">4 aparelhos</option><option value="5">5 aparelhos</option>
+        </select>
+        <button class="pri" type="submit">Criar</button>
+      </div>
+      <div id="fresh"><span class="mut">Código criado</span><b id="freshNum"></b><button type="button" id="copyFresh">Copiar</button></div>
+    </form>
+    <div class="list" id="codes"></div>
+  </div>
+
+  <div class="panel" id="app">
+    <div class="info">
+      <div>Código do Downloader: <b>4859751</b> <span class="mut">(sempre baixa a última versão)</span></div>
+      <div>Versão publicada no GitHub: <b id="iVer">–</b> <span class="mut small" id="iVerDate"></span></div>
+      <div class="mut small">Aparelhos numa versão antiga ficam marcados em amarelo; eles atualizam sozinhos quando o app avisa.</div>
+      <div><a href="https://github.com/gleydsonlopes13-stack/matchcine-releases/releases" style="color:var(--pri)">Abrir os Releases no GitHub</a></div>
+    </div>
+  </div>
+</section>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const URL_ = 'https://xzqqhrhpdeaelzwltqwl.supabase.co';
+const KEY = 'sb_publishable_MEU2_eqpqsizXMdsG5Y63Q_xZWtIvsg';
+const sb = supabase.createClient(URL_, KEY);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = (t) => { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => (e.style.display = 'none'), 2200); };
+const ONLINE_MS = 150000;
+let latest = null; // versão publicada
+let data = { codes: [], acts: [] };
+
+function ago(iso) {
+  if (!iso) return 'nunca';
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 90) return 'agora';
+  const m = Math.round(s / 60); if (m < 60) return `há ${m} min`;
+  const h = Math.round(m / 60); if (h < 48) return `há ${h} h`;
+  return `há ${Math.round(h / 24)} dias`;
+}
+const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+
+/* ---------- login (mesma conta do app: usuário + PIN) ---------- */
+const toEmail = (u) => `${u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '')}@matchcine.app`;
+$('lform').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('lmsg').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: toEmail($('luser').value), password: `mc-${$('lpin').value}-matchcine` });
+  if (error) { $('lmsg').textContent = 'Usuário ou PIN incorretos.'; return; }
+  $('lpin').value = '';
+  start();
+});
+$('logout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+
+async function start() {
+  const { data: s } = await sb.auth.getSession();
+  if (!s.session) { $('login').style.display = 'grid'; $('app').style.display = 'none'; return; }
+  const { data: admin } = await sb.rpc('mc_is_admin');
+  if (admin !== true) { await sb.auth.signOut(); $('lmsg').textContent = 'Esta conta não é de administrador.'; return; }
+  $('login').style.display = 'none'; $('app').style.display = 'block';
+  loadVersion(); load();
+  clearInterval(start._t); start._t = setInterval(load, 15000);
+}
+
+/* ---------- abas ---------- */
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === b.dataset.t));
+}));
+$('refresh').addEventListener('click', () => { load(); loadVersion(); });
+
+/* ---------- dados ---------- */
+async function loadVersion() {
+  try {
+    const r = await fetch('https://api.github.com/repos/gleydsonlopes13-stack/matchcine-releases/releases/latest');
+    const j = await r.json();
+    latest = String(j.tag_name || '').replace(/^v/i, '');
+    $('kVer').textContent = latest || '–'; $('iVer').textContent = latest || '–';
+    $('iVerDate').textContent = j.published_at ? `publicada ${new Date(j.published_at).toLocaleString('pt-BR')}` : '';
+    render();
+  } catch { /* sem GitHub: segue sem a versão */ }
+}
+
+async function load() {
+  const [c, a] = await Promise.all([
+    sb.from('mc_codes').select('*').order('created_at', { ascending: false }),
+    sb.from('mc_activations').select('*'),
+  ]);
+  if (c.error || a.error) { toast('Não consegui carregar. Confira a internet.'); return; }
+  data = { codes: c.data || [], acts: a.data || [] };
+  $('upd').textContent = `atualizado ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  render();
+}
+
+function render() {
+  const byCode = new Map(data.codes.map((k) => [k.code, k]));
+  const isOn = (a) => a.last_seen && Date.now() - new Date(a.last_seen).getTime() < ONLINE_MS;
+  const acts = [...data.acts].sort((x, y) => (isOn(y) - isOn(x)) || String(y.last_seen || '').localeCompare(String(x.last_seen || '')));
+  $('kOn').textContent = acts.filter((a) => isOn(a) && byCode.get(a.code)?.active).length;
+  $('kDev').textContent = acts.length;
+  $('kCodes').textContent = data.codes.filter((k) => k.active).length;
+
+  $('devs').innerHTML = acts.length ? acts.map((a) => {
+    const k = byCode.get(a.code) || {};
+    const on = isOn(a) && k.active;
+    const old = latest && a.app_version && newer(latest, a.app_version);
+    const status = !k.active ? '<span class="tag blk">código bloqueado</span>'
+      : on ? (a.playing ? `<span class="now">▶ Assistindo ${esc(a.playing)}</span>` : '<span class="now">Aberto, no menu</span>')
+      : `<span class="mut">Visto por último ${ago(a.last_seen)}</span>`;
+    return `<div class="dev"><span class="dot ${on ? 'on' : ''}"></span><div style="flex:1">
+      <h3>${esc(k.label || a.code)} · ${esc(a.device_name || 'Aparelho')}</h3>
+      <p>${status}</p>
+      <p class="small mut">Código ${esc(a.code)} · ${a.app_version ? `<span class="tag ${old ? 'old' : ''}">versão ${esc(a.app_version)}${old ? ' (antiga)' : ''}</span>` : 'versão ?'} · liberado ${new Date(a.activated_at).toLocaleDateString('pt-BR')}</p>
+    </div></div>`;
+  }).join('') : '<p class="mut">Nenhum aparelho liberado ainda. Crie um código na aba Códigos e digite no app.</p>';
+
+  $('codes').innerHTML = data.codes.length ? data.codes.map((k) => {
+    const list = data.acts.filter((a) => a.code === k.code);
+    return `<div class="code ${k.active ? '' : 'off'}">
+      <div class="top"><span class="num">${esc(k.code)}</span><span class="who">${esc(k.label)}</span>
+        <span class="tag ${k.active ? '' : 'blk'}">${k.active ? 'ativo' : 'bloqueado'}</span></div>
+      <div class="top"><div class="slots">${Array.from({ length: k.max_devices }, (_, i) => `<span class="slot ${i < list.length ? 'on' : ''}"></span>`).join('')}</div>
+        <span class="mut small" style="flex:1;white-space:nowrap">${list.length} de ${k.max_devices} aparelhos</span>
+        <button data-copy="${esc(k.code)}">Copiar</button>
+        <button class="${k.active ? 'bad' : 'pri'}" data-toggle="${esc(k.code)}" data-active="${k.active}">${k.active ? 'Bloquear' : 'Desbloquear'}</button></div>
+      ${list.map((a) => `<div class="act"><span>• ${esc(a.device_name || 'Aparelho')} · ${isOn(a) ? 'aberto agora' : `visto ${ago(a.last_seen)}`}</span>
+        <button data-free="${esc(a.code)}" data-dev="${esc(a.device_id)}">Tirar</button></div>`).join('')}
+    </div>`;
+  }).join('') : '<p class="mut">Nenhum código ainda.</p>';
+}
+
+/* ---------- ações ---------- */
+$('codes').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.copy) { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Código copiado'); } catch { toast(b.dataset.copy); } return; }
+  if (b.dataset.toggle) {
+    const active = b.dataset.active === 'true';
+    if (active && !confirmInline(b, 'Bloquear mesmo?')) return;
+    const { error } = await sb.from('mc_codes').update({ active: !active }).eq('code', b.dataset.toggle);
+    toast(error ? 'Não deu certo' : active ? 'Código bloqueado. O app trava em até 6 h.' : 'Código desbloqueado');
+    return load();
+  }
+  if (b.dataset.free) {
+    if (!confirmInline(b, 'Tirar mesmo?')) return;
+    const { error } = await sb.from('mc_activations').delete().eq('code', b.dataset.free).eq('device_id', b.dataset.dev);
+    toast(error ? 'Não deu certo' : 'Vaga liberada');
+    return load();
+  }
+});
+// confirmação sem pop-up: o 1º toque pede confirmação, o 2º confirma
+function confirmInline(b, text) {
+  if (b.dataset.sure === '1') return true;
+  b.dataset.sure = '1'; const old = b.textContent; b.textContent = text;
+  setTimeout(() => { b.dataset.sure = ''; b.textContent = old; }, 3000);
+  return false;
+}
+
+$('nform').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const label = $('nlabel').value.trim();
+  if (!label) { toast('Digite para quem é o código'); return; }
+  for (let i = 0; i < 3; i++) {
+    const code = String(10000 + Math.floor(Math.random() * 90000));
+    const { error } = await sb.from('mc_codes').insert({ code, label, max_devices: Number($('nmax').value) });
+    if (!error) {
+      $('freshNum').textContent = code; $('fresh').style.display = 'block'; $('nlabel').value = '';
+      return load();
+    }
+    if (!/duplicate/i.test(error.message)) { toast('Não deu certo: ' + error.message); return; }
+  }
+});
+$('copyFresh').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('freshNum').textContent); toast('Código copiado'); } catch {} });
+
+start();
+}
+</script>
+</body>
+</html>

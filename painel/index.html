@@ -300,13 +300,13 @@ function render() {
   $('devs').innerHTML = acts.length ? acts.map((a) => {
     const k = byCode.get(a.code) || {};
     const on = isOn(a) && k.active;
-    const old = latest && a.app_version && newer(latest, a.app_version);
+    const old = latest && a.app_version && !/TV/.test(a.app_version) && newer(latest, a.app_version);
     const [cls, txt] = diagnose(a, k);
     const status = `<span class="diag ${cls}">${esc(txt)}</span>`;
     return `<div class="dev" data-open="${esc(a.code)}|${esc(a.device_id)}"><span class="dot ${on ? 'on' : ''}"></span><div style="flex:1">
       <h3>${esc(k.label || a.code)} · ${esc(a.device_name || 'Aparelho')}</h3>
       <p>${status}</p>
-      <p class="small mut">Código ${esc(a.code)} · ${a.app_version ? `<span class="tag ${old ? 'old' : ''}">versão ${esc(a.app_version)}${old ? ' (antiga)' : ''}</span>` : 'versão ?'} · liberado ${new Date(a.activated_at).toLocaleDateString('pt-BR')}</p>
+      <p class="small mut">Código ${esc(a.code)} · ${a.app_version ? `<span class="tag ${old ? 'old' : ''}">${/TV/.test(a.app_version) ? 'Samsung · ' : ''}versão ${esc(a.app_version.replace(' TV', ''))}${old ? ' (antiga)' : ''}</span>` : 'versão ?'} · liberado ${new Date(a.activated_at).toLocaleDateString('pt-BR')}</p>
     </div></div>`;
   }).join('') + '<p class="mut small">Toque num aparelho para ver o diagnóstico e controlar à distância.</p>' : '<p class="mut">Nenhum aparelho liberado ainda. Crie um código na aba Códigos e digite no app.</p>';
 

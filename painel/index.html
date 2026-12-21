@@ -91,6 +91,20 @@ header img{width:40px}header h1{margin:0;font-size:22px;font-weight:800;flex:1;l
 #sheet{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;overflow:auto;padding:16px}
 #sheet .box{max-width:640px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:14px}
 #sheet h2{margin:0;font-size:22px}
+.shot{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+.shot img{width:100%;height:100%;object-fit:contain;display:block}
+.shot .ph{color:#8E9AB5;font-size:14px;text-align:center;padding:16px}
+.shot .badge{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.7);padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.shot .badge.live{background:#E11D48}
+.favbox{display:grid;gap:10px}
+.chlist{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.chlist label{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.chlist label small{color:#8E9AB5;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+.sel{display:grid;gap:6px}
+.sel .it{display:flex;gap:8px;align-items:center;background:var(--card,#111A2E);border-radius:10px;padding:8px 10px;font-size:14px}
+.sel .it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel .it button{padding:6px 10px;min-height:0;font-size:13px}
+.sel .it.start{outline:2px solid #22C55E}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .mini{background:var(--card);border-radius:12px;padding:10px}.mini b{display:block;font-size:15px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
@@ -154,6 +168,27 @@ details .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}details input,d
   <div class="box">
     <div style="display:flex;gap:10px;align-items:center"><h2 id="sTitle" style="flex:1"></h2><button id="sClose">Fechar</button></div>
     <div id="sDiag"></div>
+    <div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">Tela da TV</b>
+        <button id="bShot">📷 Ver a tela</button><button id="bLive">🔴 Ao vivo</button></div>
+      <div class="shot" style="margin-top:8px"><div class="ph" id="shotPh">Toque em "Ver a tela" para ver o que está passando agora. A primeira foto pode levar até 30 s.</div><img id="shotImg" alt="" style="display:none"><span class="badge" id="shotBadge" style="display:none"></span></div>
+      <p class="small" id="shotInfo" style="margin:6px 0 0"></p>
+    </div>
+    <details id="favDet">
+      <summary>⭐ Favoritos e canal de abertura</summary>
+      <p class="mut small">Escolha os canais que ela vê com ◀ ▶ e em qual a TV abre ao ligar. Funciona no Modo Simples e no Completo.</p>
+      <div class="favbox">
+        <button id="bLoadCh">Carregar os canais desta TV</button>
+        <div id="favUi" style="display:none" class="favbox">
+          <input id="chSearch" placeholder="Buscar canal (ex.: globo, sportv)" autocapitalize="none" autocorrect="off">
+          <div class="chlist" id="chList"></div>
+          <b>Favoritos (na ordem do ◀ ▶)</b>
+          <div class="sel" id="favSel"></div>
+          <p class="mut small" style="margin:0">O canal com a borda verde é onde a TV abre ao ligar. Toque em "Abrir nele" para escolher.</p>
+          <button class="pri" id="bSaveFav">Enviar favoritos para esta TV</button>
+        </div>
+      </div>
+    </details>
     <div class="acts">
       <button class="pri" data-cmd="test_list">🧪 Testar lista</button>
       <button data-cmd="refresh_list">🔄 Atualizar lista</button>
@@ -175,7 +210,7 @@ details .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}details input,d
       <div class="row"><button class="pri" id="bList">Enviar lista para esta TV</button></div>
     </details>
     <div><b>Últimos comandos</b><div class="hist" id="sHist"></div></div>
-    <p class="mut small">A TV confere o painel a cada minuto: os comandos chegam em até 1 minuto (se ela estiver ligada).</p>
+    <p class="mut small">A TV confere o painel a cada 30 s (a partir da versão 0.5.1): os comandos chegam em até 30 s, se ela estiver ligada.</p>
   </div>
 </div>
 
@@ -262,7 +297,7 @@ async function load() {
     sb.from('mc_activations').select('*'),
   ]);
   if (c.error || a.error) { toast('Não consegui carregar. Confira a internet.'); return; }
-  const m = await sb.from('mc_commands').select('*').order('id', { ascending: false }).limit(200);
+  const m = await sb.from('mc_commands').select('*').not('command->>type', 'in', '(screenshot,watch,get_channels)').order('id', { ascending: false }).limit(200);
   data = { codes: c.data || [], acts: a.data || [], cmds: m.error ? [] : (m.data || []) };
   $('upd').textContent = `atualizado ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
   render();
@@ -277,6 +312,7 @@ function diagnose(a, k) {
     if (st.player === 'offline') return ['bad', `📶 Sumiu sem internet (visto ${ago(a.last_seen)})`];
     return ['off', `⚪ TV desligada ou app fechado (visto ${ago(a.last_seen)})`];
   }
+  if (st.standby) return ['warn', '⏸ Canal pausado: ninguém mexeu no controle por horas'];
   if (st.player === 'offline') return ['bad', '📶 Sem internet na casa'];
   if ((st.player === 'server' || st.player === 'reconnecting') && (st.player_for || 0) > 20) {
     const netOk = st.net && st.net.mbps && st.net.mbps >= 3;
@@ -331,12 +367,13 @@ $('devs').addEventListener('click', (e) => {
   const d = e.target.closest('[data-open]'); if (!d) return;
   openDev = d.dataset.open.split('|');
   $('sheet').style.display = 'block'; document.body.style.overflow = 'hidden';
+  resetSheetExtras();
   renderSheet();
 });
-$('sClose').addEventListener('click', () => { openDev = null; $('sheet').style.display = 'none'; document.body.style.overflow = ''; });
+$('sClose').addEventListener('click', () => { stopLive(); openDev = null; $('sheet').style.display = 'none'; document.body.style.overflow = ''; });
 $('cKind').addEventListener('change', () => { const m = $('cKind').value === 'm3u'; $('rowX').style.display = m ? 'none' : 'flex'; $('rowM').style.display = m ? 'flex' : 'none'; });
 
-const CMD_NAME = { test_list: 'Testar lista', refresh_list: 'Atualizar lista', restart_channel: 'Reiniciar canal', set_mode: 'Trocar modo', change_server: 'Trocar servidor', set_list: 'Trocar lista' };
+const CMD_NAME = { set_favorites: 'Favoritos', test_list: 'Testar lista', refresh_list: 'Atualizar lista', restart_channel: 'Reiniciar canal', set_mode: 'Trocar modo', change_server: 'Trocar servidor', set_list: 'Trocar lista' };
 function resultText(c) {
   const r = c.result;
   if (!c.done_at) return '<span class="mut">⏳ aguardando a TV…</span>';
@@ -375,12 +412,144 @@ function renderSheet() {
   const hist = data.cmds.filter((c) => c.code === code && c.device_id === dev).slice(0, 6);
   $('sHist').innerHTML = hist.length ? hist.map((c) => `<div><b>${esc(CMD_NAME[c.command.type] || c.command.type)}</b> <span class="mut small">${new Date(c.created_at).toLocaleString('pt-BR')}</span><div>${resultText(c)}</div></div>`).join('') : '<p class="mut small">Nenhum comando ainda.</p>';
 }
+/* ---------- comandos com resposta (foto, canais) ---------- */
+async function cmdAndWait(command, timeoutMs = 45000) {
+  if (!openDev) throw new Error('fechado');
+  const [code, device_id] = openDev;
+  const ins = await sb.from('mc_commands').insert({ code, device_id, command }).select('id').single();
+  if (ins.error) throw new Error(/mc_commands/.test(ins.error.message) ? 'Falta colar o texto do controle no Supabase' : ins.error.message);
+  const id = ins.data.id, t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    await new Promise((r) => setTimeout(r, 1500));
+    const q = await sb.from('mc_commands').select('done_at,result').eq('id', id).maybeSingle();
+    if (q.data && q.data.done_at) return q.data.result || {};
+  }
+  throw new Error('A TV não respondeu (desligada, sem internet ou versão antiga)');
+}
+async function wakeTv() { // pede para a TV responder rápido pelos próximos 2 min
+  if (!openDev) return;
+  const [code, device_id] = openDev;
+  await sb.from('mc_commands').insert({ code, device_id, command: { type: 'watch', seconds: 150 } });
+}
+
+/* ---------- tela da TV ---------- */
+let live = false, lastImg = null, sameSince = null, lastWake = 0;
+function resetSheetExtras() {
+  stopLive(); lastImg = null; sameSince = null;
+  $('shotImg').style.display = 'none'; $('shotImg').removeAttribute('src');
+  $('shotBadge').style.display = 'none'; $('shotPh').style.display = 'block';
+  $('shotPh').textContent = 'Toque em "Ver a tela" para ver o que está passando agora. A primeira foto pode levar até 30 s.';
+  $('shotInfo').textContent = '';
+  $('favUi').style.display = 'none'; $('favDet').open = false; favState = null;
+}
+const PLAYER = { playing: '▶ tocando', reconnecting: '⏳ reconectando', server: '⚠️ servidor não responde', offline: '📶 sem internet', idle: '⏸ parado / no menu' };
+function showShot(r) {
+  const st = r.status || {};
+  const when = r.at ? new Date(r.at).toLocaleTimeString('pt-BR') : '';
+  if (r.img) {
+    const same = lastImg && r.img === lastImg;
+    if (!same) sameSince = null; else if (!sameSince) sameSince = Date.now();
+    lastImg = r.img;
+    $('shotImg').src = r.img; $('shotImg').style.display = 'block'; $('shotPh').style.display = 'none';
+    let verdict;
+    if (r.bright != null && r.bright < 6) verdict = '⬛ Tela preta (sem imagem no canal)';
+    else if (same && sameSince && Date.now() - sameSince > 8000) verdict = `🧊 Imagem parada há ${Math.round((Date.now() - sameSince) / 1000)} s (travado?)`;
+    else if (same) verdict = '🧊 Imagem igual à anterior…';
+    else verdict = st.player === 'playing' ? '✅ Rodando' : `${PLAYER[st.player] || ''}`;
+    $('shotInfo').innerHTML = `<b>${esc(verdict)}</b> · ${esc(r.playing || '')} · ${esc(PLAYER[st.player] || st.player || '')}${st.player_for ? ` há ${Math.round(st.player_for / 60)} min` : ''} · foto das ${esc(when)}${st.idle_min != null ? ` · controle parado há ${st.idle_min} min` : ''}`;
+  } else {
+    $('shotImg').style.display = 'none'; $('shotPh').style.display = 'block';
+    $('shotPh').textContent = r.error || 'Sem imagem';
+    $('shotInfo').innerHTML = `<b>${esc(PLAYER[st.player] || '')}</b> ${r.playing ? '· ' + esc(r.playing) : ''} · ${esc(when)}`;
+  }
+}
+async function takeShot() {
+  if (Date.now() - lastWake > 100000) { lastWake = Date.now(); await wakeTv(); }
+  const r = await cmdAndWait({ type: 'screenshot', width: 480 });
+  showShot(r);
+}
+$('bShot').addEventListener('click', async () => {
+  $('bShot').disabled = true; $('shotPh').textContent = 'Pedindo a foto para a TV… (até 30 s na primeira vez)';
+  try { await takeShot(); } catch (e) { $('shotPh').style.display = 'block'; $('shotPh').textContent = e.message; }
+  $('bShot').disabled = false;
+});
+function stopLive() { live = false; $('bLive').textContent = '🔴 Ao vivo'; $('shotBadge').style.display = 'none'; }
+$('bLive').addEventListener('click', async () => {
+  if (live) { stopLive(); return; }
+  live = true; $('bLive').textContent = '⏹ Parar'; $('shotBadge').textContent = 'AO VIVO'; $('shotBadge').className = 'badge live'; $('shotBadge').style.display = 'block';
+  $('shotPh').textContent = 'Conectando na TV… (até 30 s)';
+  let fails = 0;
+  while (live) {
+    try { await takeShot(); fails = 0; } catch (e) { fails++; $('shotInfo').textContent = e.message; if (fails >= 2) { stopLive(); break; } }
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+});
+
+/* ---------- favoritos ---------- */
+let favState = null; // { channels, sel: [keys], start }
+$('bLoadCh').addEventListener('click', async () => {
+  $('bLoadCh').disabled = true; $('bLoadCh').textContent = 'Pedindo a lista de canais para a TV… (até 30 s)';
+  try {
+    await wakeTv();
+    const r = await cmdAndWait({ type: 'get_channels' }, 60000);
+    if (!r.ok) throw new Error(r.error || 'A TV não mandou a lista');
+    favState = { channels: r.channels || [], sel: (r.favs || []).slice(), start: r.start || null };
+    $('favUi').style.display = 'grid';
+    $('bLoadCh').textContent = `↻ Recarregar (${favState.channels.length} canais)`;
+    renderFav();
+  } catch (e) { toast(e.message); $('bLoadCh').textContent = 'Carregar os canais desta TV'; }
+  $('bLoadCh').disabled = false;
+});
+const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function renderFav() {
+  if (!favState) return;
+  const byKey = new Map(favState.channels.map((c) => [c.k, c]));
+  const q = norm($('chSearch').value.trim());
+  const list = (q ? favState.channels.filter((c) => norm(c.n).includes(q)) : favState.channels).slice(0, 200);
+  $('chList').innerHTML = list.map((c) => `<label><input type="checkbox" data-k="${esc(c.k)}" ${favState.sel.includes(c.k) ? 'checked' : ''}><span>${esc(c.n)}</span><small>${esc(c.g)}</small></label>`).join('') || '<p class="mut small" style="padding:10px">Nenhum canal com esse nome.</p>';
+  if (!favState.start && favState.sel.length) favState.start = favState.sel[0];
+  $('favSel').innerHTML = favState.sel.length ? favState.sel.map((k, i) => {
+    const c = byKey.get(k) || { n: '(canal não existe mais na lista)' };
+    return `<div class="it ${favState.start === k ? 'start' : ''}"><span>${i + 1}. ${esc(c.n)}</span>
+      <button data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button data-down="${i}" ${i === favState.sel.length - 1 ? 'disabled' : ''}>↓</button>
+      <button data-start="${esc(k)}">${favState.start === k ? '✔ Abre nele' : 'Abrir nele'}</button><button data-rm="${i}">✕</button></div>`;
+  }).join('') : '<p class="mut small" style="margin:0">Nenhum favorito. Marque canais na lista acima.</p>';
+}
+$('chSearch').addEventListener('input', renderFav);
+$('chList').addEventListener('change', (e) => {
+  const cb = e.target.closest('input[data-k]'); if (!cb || !favState) return;
+  const k = cb.dataset.k;
+  if (cb.checked) { if (!favState.sel.includes(k)) favState.sel.push(k); } else favState.sel = favState.sel.filter((x) => x !== k);
+  if (favState.start && !favState.sel.includes(favState.start)) favState.start = null;
+  renderFav();
+});
+$('favSel').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || !favState) return;
+  const s = favState.sel;
+  if (b.dataset.up) { const i = +b.dataset.up; [s[i - 1], s[i]] = [s[i], s[i - 1]]; }
+  else if (b.dataset.down) { const i = +b.dataset.down; [s[i + 1], s[i]] = [s[i], s[i + 1]]; }
+  else if (b.dataset.rm) { const k = s.splice(+b.dataset.rm, 1)[0]; if (favState.start === k) favState.start = null; }
+  else if (b.dataset.start) favState.start = b.dataset.start;
+  renderFav();
+});
+$('bSaveFav').addEventListener('click', async () => {
+  if (!favState) return;
+  if (!favState.sel.length) return toast('Marque pelo menos um canal');
+  $('bSaveFav').disabled = true; $('bSaveFav').textContent = 'Enviando…';
+  try {
+    const r = await cmdAndWait({ type: 'set_favorites', keys: favState.sel, start: favState.start }, 60000);
+    toast(r.ok ? `Pronto! ${r.count} favoritos na TV${r.missing ? ` (${r.missing} não existem mais)` : ''}` : (r.error || 'Não deu certo'));
+    load();
+  } catch (e) { toast(e.message); }
+  $('bSaveFav').disabled = false; $('bSaveFav').textContent = 'Enviar favoritos para esta TV';
+});
+
 async function sendCmd(command) {
   if (!openDev) return;
   const [code, device_id] = openDev;
   const { error } = await sb.from('mc_commands').insert({ code, device_id, command });
   if (error) { toast(/mc_commands/.test(error.message) ? 'Falta colar o texto do controle no Supabase' : 'Não deu certo: ' + error.message); return; }
-  toast('Enviado. A TV faz em até 1 minuto.');
+  toast('Enviado. A TV faz em até 30 s.');
   load();
 }
 document.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => {
